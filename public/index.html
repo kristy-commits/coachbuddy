@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gym Lead Extractor – Kristy's Coaching</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand: #2563eb;
+      --brand-dark: #1d4ed8;
+      --green: #25D366;
+      --green-dark: #1ebe5d;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-400: #9ca3af;
+      --gray-600: #4b5563;
+      --gray-800: #1f2937;
+      --red: #ef4444;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-800);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #fff;
+      border-bottom: 1px solid var(--gray-200);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header .logo {
+      width: 38px;
+      height: 38px;
+      background: var(--brand);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gray-800);
+      line-height: 1.2;
+    }
+
+    header p {
+      font-size: 13px;
+      color: var(--gray-600);
+    }
+
+    main {
+      flex: 1;
+      max-width: 680px;
+      width: 100%;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+
+    /* ── Upload zone ── */
+    #upload-section { display: block; }
+
+    #drop-zone {
+      border: 2px dashed var(--gray-200);
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      position: relative;
+    }
+
+    #drop-zone:hover,
+    #drop-zone.drag-over {
+      border-color: var(--brand);
+      background: #eff6ff;
+    }
+
+    #drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    #drop-zone .icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+      line-height: 1;
+    }
+
+    #drop-zone h2 {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--gray-800);
+      margin-bottom: 6px;
+    }
+
+    #drop-zone p {
+      font-size: 13px;
+      color: var(--gray-400);
+    }
+
+    /* ── Preview ── */
+    #preview-section { display: none; }
+
+    #preview-section .preview-wrap {
+      background: #fff;
+      border-radius: var(--radius);
+      border: 1px solid var(--gray-200);
+      padding: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    #preview-img {
+      width: 100px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 6px;
+      flex-shrink: 0;
+      border: 1px solid var(--gray-200);
+    }
+
+    .preview-info { flex: 1; min-width: 0; }
+    .preview-info .filename {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .preview-info .filesize { font-size: 12px; color: var(--gray-400); }
+
+    .preview-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s, transform 0.1s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--brand-dark); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--gray-600);
+      border: 1px solid var(--gray-200);
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--gray-100); }
+
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-green:hover:not(:disabled) { background: var(--green-dark); }
+
+    /* ── Spinner ── */
+    #loading-section { display: none; text-align: center; padding: 48px 0; }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid var(--gray-200);
+      border-top-color: var(--brand);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #loading-section p { font-size: 14px; color: var(--gray-600); }
+    #loading-step { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+
+    /* ── Results ── */
+    #results-section { display: none; }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+
+    .card h3 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gray-400);
+      margin-bottom: 14px;
+    }
+
+    .member-table { width: 100%; border-collapse: collapse; }
+    .member-table tr { border-bottom: 1px solid var(--gray-100); }
+    .member-table tr:last-child { border-bottom: none; }
+    .member-table td { padding: 9px 0; font-size: 14px; vertical-align: top; }
+    .member-table td:first-child {
+      font-weight: 600;
+      color: var(--gray-600);
+      width: 90px;
+      flex-shrink: 0;
+    }
+    .member-table td.value { color: var(--gray-800); }
+    .member-table td.null-value { color: var(--gray-400); font-style: italic; }
+
+    /* Editable fields */
+    .member-table td.value input {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 14px;
+      color: var(--gray-800);
+      background: transparent;
+      font-family: inherit;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .member-table td.value input:hover { background: var(--gray-50); border-color: var(--gray-200); }
+    .member-table td.value input:focus {
+      outline: none;
+      background: var(--gray-50);
+      border-color: var(--brand);
+    }
+
+    .message-box {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 7px;
+      padding: 14px 16px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--gray-800);
+      margin-bottom: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 80px;
+    }
+
+    .message-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Error ── */
+    #error-section {
+      display: none;
+      background: #fff;
+      border: 1px solid #fecaca;
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+
+    #error-section h3 { font-size: 15px; font-weight: 700; color: var(--red); margin-bottom: 6px; }
+    #error-section p { font-size: 14px; color: var(--gray-600); }
+
+    .reset-row { margin-top: 4px; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 20px 16px;
+      font-size: 12px;
+      color: var(--gray-400);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      main { margin: 16px auto; }
+      #drop-zone { padding: 36px 16px; }
+      .card { padding: 16px; }
+      .preview-actions { flex-direction: column; }
+      .message-actions { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">💪</div>
+  <div>
+    <h1>Gym Lead Extractor</h1>
+    <p>Upload a signup photo → extract details → send on WhatsApp</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- Upload -->
+  <section id="upload-section">
+    <div id="drop-zone" role="button" aria-label="Upload image">
+      <input type="file" id="file-input" accept="image/*" aria-label="Select image file" />
+      <div class="icon">📋</div>
+      <h2>Drop a signup photo here</h2>
+      <p>or click to browse &nbsp;·&nbsp; JPG, PNG up to 10 MB</p>
+    </div>
+  </section>
+
+  <!-- Preview -->
+  <section id="preview-section">
+    <div class="preview-wrap">
+      <img id="preview-img" src="" alt="Preview" />
+      <div class="preview-info">
+        <div class="filename" id="preview-name">—</div>
+        <div class="filesize" id="preview-size">—</div>
+        <div class="preview-actions">
+          <button class="btn btn-primary" id="process-btn">
+            ✨ Extract &amp; Generate
+          </button>
+          <button class="btn btn-ghost" id="change-btn">Change image</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Loading -->
+  <section id="loading-section" aria-live="polite">
+    <div class="spinner"></div>
+    <p>Processing image…</p>
+    <p id="loading-step">Extracting member details</p>
+  </section>
+
+  <!-- Error -->
+  <section id="error-section" role="alert">
+    <h3>Something went wrong</h3>
+    <p id="error-msg">—</p>
+    <div class="reset-row" style="margin-top:14px;">
+      <button class="btn btn-ghost" id="error-reset-btn">Try again</button>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section id="results-section">
+
+    <div class="card">
+      <h3>Extracted Details</h3>
+      <table class="member-table">
+        <tbody>
+          <tr>
+            <td>Name</td>
+            <td class="value"><input type="text" id="field-name" placeholder="—" /></td>
+          </tr>
+          <tr>
+            <td>Phone</td>
+            <td class="value"><input type="text" id="field-phone" placeholder="—" /></td>
+          </tr>
+          <tr>
+            <td>Email</td>
+            <td class="value"><input type="text" id="field-email" placeholder="—" /></td>
+          </tr>
+          <tr>
+            <td>Other</td>
+            <td class="value"><input type="text" id="field-other" placeholder="—" /></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>WhatsApp Message</h3>
+      <div class="message-box" id="message-text"></div>
+      <div class="message-actions">
+        <button class="btn btn-ghost" id="copy-btn">📋 Copy</button>
+        <button class="btn btn-green" id="whatsapp-btn">💬 Open WhatsApp</button>
+        <button class="btn btn-ghost" id="reset-btn">↩ Try another image</button>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<footer>Gym Lead Extractor &nbsp;·&nbsp; Powered by Claude AI</footer>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  let currentBase64 = null;
+  let currentFile   = null;
+  let currentMember = null;
+
+  // ── DOM refs ───────────────────────────────────────────────────────────────
+  const uploadSection  = document.getElementById('upload-section');
+  const previewSection = document.getElementById('preview-section');
+  const loadingSection = document.getElementById('loading-section');
+  const errorSection   = document.getElementById('error-section');
+  const resultsSection = document.getElementById('results-section');
+
+  const dropZone    = document.getElementById('drop-zone');
+  const fileInput   = document.getElementById('file-input');
+  const previewImg  = document.getElementById('preview-img');
+  const previewName = document.getElementById('preview-name');
+  const previewSize = document.getElementById('preview-size');
+  const processBtn  = document.getElementById('process-btn');
+  const changeBtn   = document.getElementById('change-btn');
+
+  const loadingStep = document.getElementById('loading-step');
+  const errorMsg    = document.getElementById('error-msg');
+
+  const fieldName  = document.getElementById('field-name');
+  const fieldPhone = document.getElementById('field-phone');
+  const fieldEmail = document.getElementById('field-email');
+  const fieldOther = document.getElementById('field-other');
+  const messageText = document.getElementById('message-text');
+
+  const copyBtn      = document.getElementById('copy-btn');
+  const whatsappBtn  = document.getElementById('whatsapp-btn');
+  const resetBtn     = document.getElementById('reset-btn');
+  const errorResetBtn = document.getElementById('error-reset-btn');
+
+  // ── Show / hide helpers ────────────────────────────────────────────────────
+  function showOnly(section) {
+    [uploadSection, previewSection, loadingSection, errorSection, resultsSection]
+      .forEach(s => s.style.display = (s === section) ? '' : 'none');
+  }
+
+  // ── File handling ──────────────────────────────────────────────────────────
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function handleFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      showError('Please select an image file (JPG, PNG, etc.).');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showError('Image is too large. Maximum size is 10 MB.');
+      return;
+    }
+
+    currentFile = file;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = e.target.result;
+      // Strip data URL prefix to get raw base64
+      currentBase64 = dataUrl.split(',')[1];
+
+      previewImg.src  = dataUrl;
+      previewName.textContent = file.name;
+      previewSize.textContent = formatBytes(file.size);
+      showOnly(previewSection);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) handleFile(fileInput.files[0]);
+  });
+
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  changeBtn.addEventListener('click', () => {
+    reset();
+    // Trigger file browser
+    fileInput.value = '';
+    fileInput.click();
+  });
+
+  // ── Process ────────────────────────────────────────────────────────────────
+  processBtn.addEventListener('click', processImage);
+
+  // Keyboard shortcut: Ctrl+Enter or Cmd+Enter
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      if (previewSection.style.display !== 'none' && currentBase64) {
+        processImage();
+      }
+    }
+  });
+
+  async function processImage() {
+    if (!currentBase64) return;
+
+    showOnly(loadingSection);
+    loadingStep.textContent = 'Extracting member details…';
+
+    try {
+      const resp = await fetch('/api/process-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ base64: currentBase64 }),
+      });
+
+      loadingStep.textContent = 'Generating WhatsApp message…';
+
+      const data = await resp.json();
+
+      if (!resp.ok) {
+        throw new Error(data.error || `Server error ${resp.status}`);
+      }
+
+      renderResults(data.member, data.message);
+    } catch (err) {
+      if (err.name === 'TypeError') {
+        showError('Network error — could not reach the server. Is it running?');
+      } else {
+        showError(err.message || 'An unexpected error occurred.');
+      }
+    }
+  }
+
+  // ── Render results ─────────────────────────────────────────────────────────
+  function renderResults(member, message) {
+    currentMember = member;
+
+    fieldName.value  = member.name  || '';
+    fieldPhone.value = member.phone || '';
+    fieldEmail.value = member.email || '';
+    fieldOther.value = member.other || '';
+
+    messageText.textContent = message;
+
+    const hasPhone = !!(member.phone && member.phone.trim());
+    whatsappBtn.disabled = !hasPhone;
+    whatsappBtn.title = hasPhone ? '' : 'No phone number extracted';
+
+    showOnly(resultsSection);
+  }
+
+  // ── Phone normalisation ────────────────────────────────────────────────────
+  function normalisePhone(raw) {
+    if (!raw) return '';
+    const digits = raw.replace(/\D/g, '');
+    // UK number starting with 0
+    if (digits.startsWith('0') && digits.length === 11) {
+      return '44' + digits.slice(1);
+    }
+    // Already has country code (no leading +)
+    return digits;
+  }
+
+  // ── Action buttons ─────────────────────────────────────────────────────────
+  copyBtn.addEventListener('click', async () => {
+    const text = messageText.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Fallback for non-HTTPS / older browsers
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    const orig = copyBtn.textContent;
+    copyBtn.textContent = '✅ Copied!';
+    setTimeout(() => { copyBtn.textContent = orig; }, 2000);
+  });
+
+  whatsappBtn.addEventListener('click', () => {
+    const phone   = normalisePhone(fieldPhone.value.trim());
+    const message = messageText.textContent.trim();
+    if (!phone) return;
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  });
+
+  // Keep WhatsApp button in sync when user edits phone field
+  fieldPhone.addEventListener('input', () => {
+    const hasPhone = fieldPhone.value.trim().length > 0;
+    whatsappBtn.disabled = !hasPhone;
+  });
+
+  resetBtn.addEventListener('click', reset);
+  errorResetBtn.addEventListener('click', reset);
+
+  // ── Error display ──────────────────────────────────────────────────────────
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    showOnly(errorSection);
+  }
+
+  // ── Reset ──────────────────────────────────────────────────────────────────
+  function reset() {
+    currentBase64 = null;
+    currentFile   = null;
+    currentMember = null;
+    fileInput.value = '';
+    previewImg.src  = '';
+    showOnly(uploadSection);
+  }
+
+  // Init
+  showOnly(uploadSection);
+</script>
+</body>
+</html>
